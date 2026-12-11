@@ -16,17 +16,27 @@ const SEED_NOTES = [
 ];
 
 async function embed(text: string): Promise<string> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${GEMINI_API_KEY}`;
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error('Missing GEMINI_API_KEY');
+
+  const model = 'gemini-embedding-001';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:embedContent?key=${encodeURIComponent(apiKey)}`;
+
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: 'models/text-embedding-004',
+      model: `models/${model}`,
       content: { parts: [{ text }] },
+      outputDimensionality: 768,
     }),
   });
+
   const data = await res.json();
-  if (!data.embedding?.values) throw new Error(data.error?.message || 'Embedding failed');
+  if (!res.ok || !data.embedding?.values) {
+    throw new Error(data.error?.message || 'Embedding request failed');
+  }
+
   return `[${data.embedding.values.join(',')}]`;
 }
 
