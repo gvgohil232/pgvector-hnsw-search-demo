@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PostgreSQL pgvector (HNSW) Semantic Search Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 3rem auto; padding: 0 1rem; background: #f8fafc; color: #0f172a; }
+    .row { display: flex; gap: 8px; margin: 1rem 0; }
+    input { flex: 1; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
+    button { padding: 12px 18px; background: #0f172a; color: #fff; border: 0; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem; margin-top: 12px; }
+    .meta { font-size: 0.85rem; color: #0369a1; font-weight: 600; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <h2>PostgreSQL <code>pgvector</code> (HNSW) Semantic Search</h2>
+  <p>Type a natural-language engineering question to query 768-dim Gemini embeddings via cosine similarity.</p>
+  <div class="row">
+    <input id="q" value="How do we stop duplicate background jobs?" placeholder="Ask a question..." />
+    <button onclick="runSearch()">Search</button>
+  </div>
+  <div id="status" style="font-size:0.85rem;color:#475569;"></div>
+  <div id="out"></div>
+
+  <script>
+    async function runSearch() {
+      const q = document.getElementById('q').value.trim();
+      const status = document.getElementById('status');
+      const out = document.getElementById('out');
+      status.textContent = 'Embedding & querying HNSW index...';
+      out.innerHTML = '';
+
+      const res = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q })
+      });
+      const data = await res.json();
+      if (data.error) { status.textContent = 'Error: ' + data.error; return; }
+
+      status.textContent = `Returned ${data.results.length} matches in ${data.latency_ms} ms`;
+      out.innerHTML = data.results.map(r => `
+        <div class="card">
+          <div class="meta">${r.source_title} • Similarity: ${r.similarity}</div>
+          <div>${r.content}</div>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
